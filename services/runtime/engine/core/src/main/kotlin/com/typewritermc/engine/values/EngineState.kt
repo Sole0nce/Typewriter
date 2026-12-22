@@ -32,6 +32,7 @@ import skirout.editor.v1.type_catalog.TypeDefinition
 import skirout.editor.v1.type_catalog.ValueLocation
 import skirout.editor.v1.type_catalog.ValuePath
 import skirout.kernel.v1.resource_id.ResourceId
+import kotlin.time.Instant
 
 /**
  * What the engine graph reads: the content this engine applied and the sessions bucket as this engine sees it, the
@@ -47,6 +48,8 @@ data class EngineState(
     val stored: StoredView = StoredView(emptyMap(), emptyMap(), 0, false),
     val storedQueries: Set<StoredPlace> = emptySet(),
     val providerVersions: Map<String, Long> = emptyMap(),
+    /** The engine's clock in whole seconds, as of the last advance. */
+    val time: Instant = Instant.DISTANT_PAST,
 ) : ValueSource {
     /** The sessions this engine holds: those it claims. */
     val held: Set<Session> get() = claims.keys
@@ -71,6 +74,14 @@ internal data class StoredRows(
 
     override fun read(environment: EngineState): Map<StoredPlace, DataValue> =
         answer(environment) ?: throw NotLoaded("Stored rows at $query")
+}
+
+/**
+ * The time in whole seconds, for an answer the graph keeps, such as whether a book applies. Reading it is what makes the
+ * engine bring it up to date once a second, so an answer that does not depend on the clock costs nothing as time passes.
+ */
+internal data object EngineTime : InputKey<EngineState, Instant> {
+    override fun read(environment: EngineState): Instant = environment.time
 }
 
 /** The applied content, which changes with each publication. */

@@ -49,6 +49,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.flow
+import java.time.Clock
 import java.time.Instant
 import java.util.Collections
 import java.util.concurrent.CopyOnWriteArrayList
@@ -61,11 +62,12 @@ import kotlin.time.TestTimeSource
  * An event runtime over hand written [parts] and the test event shapes, on [chains]' work. The engine holds one
  * session of each protagonist in [held] (alex by default); [join] and [leave] change it, as an engine kind's sessions
  * would. Content is published with [publish]; [tick] ends a tick and waits until every chain it started ran; demand
- * that ended closes only once the test lets its grace pass with [afterGrace].
+ * that ended closes only once the test lets its grace pass with [afterGrace]. Formulas read [clock].
  */
 class EventHarness(
     vararg parts: EnginePart,
     held: Set<Protagonist> = setOf(protagonist("alex")),
+    clock: Clock = Clock.systemUTC(),
 ) : AutoCloseable {
     val chains = ChainKit()
     private val holding = TestHolding(held.mapTo(linkedSetOf(), ::sessionOf))
@@ -94,6 +96,7 @@ class EventHarness(
             telemetry.openTelemetry,
             chains.scope,
             DemandGrace(GRACE, time),
+            clock = clock,
         )
 
     fun publish(vararg entries: PublishedEntry<*>) = runtime.publish(TestContent(entries.toList()))
@@ -136,6 +139,9 @@ class EventHarness(
         time += GRACE
         runtime.expire()
     }
+
+    /** The runtime looks at its clock, as it does each second. */
+    fun second() = runtime.tick()
 
     override fun close() {
         telemetry.use { chains.use { results.use { runtime.close() } } }

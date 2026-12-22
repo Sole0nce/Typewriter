@@ -26,10 +26,10 @@ internal data object ThisEngine : InputKey<EngineState, Engine> {
 
 /**
  * Whether the condition of [book] holds for [protagonist] on this engine, read from the applied publication through the
- * same value read as entry values: a plain value as stored, a formula evaluated with `protagonist` and `engine`. It fails
- * closed: a book the publication does not hold, or a condition that fails to evaluate, applies to nobody, so a broken
- * book hides its content rather than showing it to everyone. A read with no answer yet ([NotLoaded]) is no answer: the
- * query fails as a recorded read and reruns once the input arrives.
+ * same value read as entry values: a plain value as stored, a formula evaluated with `protagonist` and `engine`, and again
+ * each second when it reads the clock. It fails closed: a book the publication does not hold, or a condition that fails
+ * to evaluate, applies to nobody, so a broken book hides its content rather than showing it to everyone. A read with no
+ * answer yet ([NotLoaded]) is no answer: the query fails as a recorded read and reruns once the input arrives.
  */
 data class BookApplies(
     val book: ResourceIdentity<Book>,
@@ -41,7 +41,7 @@ data class BookApplies(
         val engine = reads.read(ThisEngine)
         val at = ValueLocation.of(book.resource.toSkir()).append(BookFields.condition.path)
         return try {
-            valueAt(at, reads, "the book ${book.resource.value}") { parameter, environment ->
+            valueAt(at, reads, "the book ${book.resource.value}", time = { reads.read(EngineTime) }) { parameter, environment ->
                 val value =
                     when (parameter.name) {
                         PROTAGONIST -> protagonist

@@ -6,6 +6,7 @@ import skirout.editor.v1.type_catalog.TypeParameter
 import skirout.editor.v1.type_catalog.TypeTemplate
 import skirout.editor.v1.type_catalog.ValueLocation
 import skirout.kernel.v1.resource_id.ResourceId
+import kotlin.time.Instant
 
 /**
  * One function formulas can call, generated from a `@TypewriterFormulaProvider` member or written by core.
@@ -54,6 +55,9 @@ interface FormulaCall : EvaluationValues {
     /** [value] as creator text. */
     fun display(value: Any?): String
 
+    /** The time of the evaluation making this call, in whole milliseconds. Fails with [FormulaFailure.NoTime] where there is none. */
+    val now: Instant
+
     /** How many steps the evaluation making this call has left; a call outside an evaluation has no bound. */
     val remainingSteps: Int get() = Int.MAX_VALUE
 }
@@ -75,6 +79,9 @@ sealed interface FormulaFailure {
     data object RecursionLimit : FormulaFailure
 
     data object StepLimit : FormulaFailure
+
+    /** The formula reads the clock where nothing runs yet, as while it is written, so it has no answer. Not an error. */
+    data object NoTime : FormulaFailure
 
     /** Definitions that read each other, sorted, so every member of the loop gives the same failure. */
     data class Cycle(

@@ -1,5 +1,6 @@
 package fixture
 
+import com.typewritermc.formula.EvaluationTime
 import com.typewritermc.formula.TypewriterFormulaProvider
 
 class Unmapped
@@ -21,6 +22,8 @@ object Bad {
     suspend fun later(): Int = 1 // error: A formula provider function cannot suspend.
 
     fun spread(vararg values: Int): Int = 0 // error: A formula provider function cannot take a vararg.
+
+    fun late(@EvaluationTime at: Long): Long = at // error: An @EvaluationTime parameter must be a kotlin.time.Instant.
 }
 
 @TypewriterFormulaProvider

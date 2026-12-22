@@ -54,6 +54,7 @@ import skirout.editor.v1.type_catalog.TypeUse
 import skirout.editor.v1.type_catalog.ValueLocation
 import java.util.IdentityHashMap
 import java.util.concurrent.CancellationException
+import kotlin.time.Instant
 
 /**
  * Evaluates this checked tree as the formula at [at], with [locals] bound: its context values and parameters. Never
@@ -516,6 +517,8 @@ private class Interpreter(
         ): Any? = from(value, type.concrete())
 
         override fun display(value: Any?): String = environment.display(value)
+
+        override val now: Instant get() = environment.now
 
         override val remainingSteps: Int get() = limits.maxSteps - steps
 

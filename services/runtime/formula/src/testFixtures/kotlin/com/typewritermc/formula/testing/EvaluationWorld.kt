@@ -24,6 +24,7 @@ import com.typewritermc.formula.stdlib.CollectionFormulasGeneratedFormulaProvide
 import com.typewritermc.formula.stdlib.NumberFormulasGeneratedFormulaProvider
 import com.typewritermc.formula.stdlib.OrderFormulasGeneratedFormulaProvider
 import com.typewritermc.formula.stdlib.TextFormulasGeneratedFormulaProvider
+import com.typewritermc.formula.stdlib.TimeFormulasGeneratedFormulaProvider
 import com.typewritermc.types.ResourceId
 import com.typewritermc.types.StandardTypes
 import com.typewritermc.types.catalog.CheckedType
@@ -42,6 +43,7 @@ import skirout.editor.v1.type_catalog.TypeUse
 import skirout.editor.v1.type_catalog.ValueLocation
 import java.math.BigDecimal
 import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 
 // The interpreter's test world: resources with stored values over the evaluation catalog, checked and run the way a
 // formula is in the realm, so each case reads as source, expected type and value.
@@ -179,6 +181,7 @@ internal val evaluationFunctions: Map<String, List<FormulaFunction>> =
             NumberFormulasGeneratedFormulaProvider().functions +
             OrderFormulasGeneratedFormulaProvider().functions +
             TextFormulasGeneratedFormulaProvider().functions +
+            TimeFormulasGeneratedFormulaProvider().functions +
             EvaluationFormulasGeneratedFormulaProvider().functions +
             CoreFormulas.functions
     ).groupBy(FormulaFunction::name)
@@ -213,6 +216,7 @@ private val prizeDefinition: TypeDefinitionId = (prizeUse as TypeUse.NamedWrappe
 class EvaluationWorld(
     private val resources: List<EvaluationResource> = evaluationResources,
     private val deferred: Map<Deferred, Any?> = evaluationDeferred,
+    now: Instant = evaluationTime,
 ) {
     private fun resource(id: ResourceId): EvaluationResource = resources.first { it.id == id }
 
@@ -247,6 +251,8 @@ class EvaluationWorld(
 
     val evaluating: EvaluationEnvironment =
         object : CatalogEvaluationEnvironment(evaluationCatalog, evaluationBindings) {
+            override val now: Instant = now
+
             override fun evaluateDeferred(value: Deferred): Any? =
                 deferred.getValue(value).also { if (it is FormulaFailure) throw FailedEvaluation(it) }
 
@@ -263,6 +269,9 @@ class EvaluationWorld(
             override fun resourceName(id: ResourceId): String = resource(id).name
         }
 }
+
+/** The time every case is evaluated at: 2026-12-24T18:00:00Z. */
+val evaluationTime: Instant = Instant.parse("2026-12-24T18:00:00Z")
 
 /** Where every case's formula sits. */
 val evaluationSite: ValueLocation = ValueLocation.of(ResourceId("formula").toSkir())

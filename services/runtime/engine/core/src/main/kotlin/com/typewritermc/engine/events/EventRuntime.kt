@@ -6,6 +6,7 @@ import com.typewritermc.engine.stored.EngineStoredData
 import com.typewritermc.engine.stored.sources
 import com.typewritermc.engine.values.EngineGraph
 import com.typewritermc.engine.values.EngineStoredReads
+import com.typewritermc.engine.values.EngineTime
 import com.typewritermc.engine.values.FollowedSessions
 import com.typewritermc.engine.values.HeldBookConditions
 import com.typewritermc.engine.values.HeldSubjects
@@ -54,6 +55,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.time.Clock
 import java.util.logging.Level
 import java.util.logging.Logger
 import kotlin.reflect.typeOf
@@ -102,10 +104,11 @@ class EventRuntime(
     private val chains: Chains,
     private val holding: Holding,
     openTelemetry: OpenTelemetry,
-    scope: CoroutineScope,
+    private val scope: CoroutineScope,
     grace: DemandGrace,
     ticks: TickEnds? = null,
     private val stored: EngineStoredData? = null,
+    private val clock: Clock = Clock.systemUTC(),
 ) : AutoCloseable {
     private val window = VerdictWindow(ticks)
     private val dropped = DroppedEvents(openTelemetry)
@@ -113,6 +116,9 @@ class EventRuntime(
     private val verdicts = parts.handlers.filterIsInstance<VerdictHandler<*>>()
     private val afters = parts.handlers.filterIsInstance<AfterHandler<*>>()
     private val served = LinkedHashMap<Source<*, *>, Served>()
+
+    /** Follows the clock while the graph demands its time, so content that never reads the clock wakes nothing. */
+    private var ticking: Job? = null
 
     /**
      * The engine graph this runtime reads entries, values, presence and its sources' keys from. It starts with no
@@ -125,6 +131,7 @@ class EventRuntime(
             grace.grace,
             DemandListener(::demandChanged),
             grace.time,
+            clock,
         )
     private val providers = parts.providers + storedRuleProviders(parts.storedShapes) + realmSettings(graph)
     private val bindings = EventBindings(providers)
@@ -209,6 +216,19 @@ class EventRuntime(
         sessions.settle()
     }
 
+    /** Brings what the graph keeps by the clock up to date. The runtime calls it each second while something reads it. */
+    fun tick() = change(graph::tick)
+
+    /** Ticks as each second of the clock begins. */
+    private suspend fun followClock() {
+        while (true) {
+            // An idle timer: waiting out the second does no work.
+            @Suppress("ForbiddenMethodCall/engineWaits")
+            delay(MILLIS_PER_SECOND - Math.floorMod(clock.millis(), MILLIS_PER_SECOND))
+            tick()
+        }
+    }
+
     /**
      * Ends the grace of every key no longer demanded since longer than the grace: its source is told it closed. The
      * runtime calls it on its own once per grace.
@@ -228,6 +248,8 @@ class EventRuntime(
         // The rows of a follow that closes go once the reader half reports it closed, in order with what it reported.
         presence.open(opened.filterIsInstance<FollowedSessions>().mapTo(linkedSetOf()) { it.protagonist })
         presence.close(closed.filterIsInstance<FollowedSessions>().mapTo(linkedSetOf()) { it.protagonist })
+        if (EngineTime in opened) ticking = scope.launch { followClock() }
+        if (EngineTime in closed) ticking?.cancel()
         val sources = (opened + closed).filterIsInstance<Serves>().mapTo(linkedSetOf()) { it.source }
         sources.forEach { source ->
             val gained = opened.filterIsInstance<Serves>().filter { it.source == source }.mapTo(linkedSetOf()) { it.key }
@@ -245,6 +267,7 @@ class EventRuntime(
         reading.cancel()
         sessions.close()
         expiring.cancel()
+        ticking?.cancel()
         providerChanges.forEach(Job::cancel)
         observers.forEach(AutoCloseable::close)
         served.values.forEach { it.serving.close() }
@@ -652,6 +675,8 @@ class EventRuntime(
     private companion object {
         /** The priority of a handler's verdict when no entry gave it: below every page. */
         const val EXTENSION_PRIORITY = Int.MIN_VALUE
+
+        const val MILLIS_PER_SECOND = 1_000L
 
         val log: Logger = Logger.getLogger(EventRuntime::class.java.name)
     }

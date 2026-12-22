@@ -28,9 +28,11 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.selects.select
 import kotlinx.coroutines.yield
 import skirout.editor.v1.stored.StoredPlace
+import java.time.Clock
 import kotlin.coroutines.AbstractCoroutineContextElement
 import kotlin.coroutines.CoroutineContext
 import kotlin.time.Duration
+import kotlin.time.Instant
 import kotlin.time.TimeSource
 
 /**
@@ -49,9 +51,10 @@ class EngineGraph(
     grace: Duration,
     listener: DemandListener = DemandListener { _, _ -> },
     time: TimeSource.WithComparableMarks = TimeSource.Monotonic,
+    private val clock: Clock = Clock.systemUTC(),
 ) {
     @Volatile
-    var state: EngineState = EngineState(engine, EngineContent.EMPTY, claims)
+    var state: EngineState = EngineState(engine, EngineContent.EMPTY, claims, time = clock.second())
         private set
 
     private val waiters = mutableMapOf<GraphKey<*>, MutableSet<CompletableDeferred<Unit>>>()
@@ -65,6 +68,7 @@ class EngineGraph(
                 override suspend fun <T> run(block: (QueryReads<EngineState>, QueryReads<EngineState>) -> T): T =
                     awaitRead { reads -> block(reads, reads) }
             },
+            clock,
         )
 
     /** The graph's current revision. */
@@ -167,10 +171,20 @@ class EngineGraph(
             advance(state.copy(providerVersions = versions), ids.mapTo(linkedSetOf(), ::ProviderVersion))
         }
 
+    /** Brings [EngineTime] up to date; within the same second it starts no revision. */
+    fun tick() =
+        mutate {
+            if (clock.second() != state.time) advance(state, emptySet())
+        }
+
+    /** Every advance brings the time along, so an answer found again after any change is found at the present. */
     private fun advance(
-        next: EngineState,
-        changed: Set<InputKey<EngineState, *>>,
+        applied: EngineState,
+        changes: Set<InputKey<EngineState, *>>,
     ) {
+        val second = clock.second()
+        val next = if (second == applied.time) applied else applied.copy(time = second)
+        val changed = if (second == state.time) changes else changes + EngineTime
         state = next
         GraphWork.counted(record = { work ->
             work.invalidated().forEach { key -> waiters.remove(key)?.let(notifications::addAll) }
@@ -382,3 +396,5 @@ internal inline fun <T> answerOf(read: () -> T): RuleAnswer<T> {
         return RuleAnswer.Pending
     }
 }
+
+private fun Clock.second(): Instant = Instant.fromEpochSeconds(Math.floorDiv(millis(), 1_000L))
