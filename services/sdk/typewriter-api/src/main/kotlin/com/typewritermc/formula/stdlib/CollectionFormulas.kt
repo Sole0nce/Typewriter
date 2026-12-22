@@ -69,6 +69,27 @@ object CollectionFormulas {
         operation: (total: R, item: T) -> R,
     ): R = fold(initial, operation)
 
+    /** The first [count] items, or all of them when there are fewer. */
+    @TypewriterFormulaName("take")
+    fun <T> List<T>.firstItems(count: Int): List<T> {
+        require(count >= 0) { "Cannot take $count items." }
+        return take(count)
+    }
+
+    /** The last [count] items, or all of them when there are fewer. */
+    @TypewriterFormulaName("takeLast")
+    fun <T> List<T>.lastItems(count: Int): List<T> {
+        require(count >= 0) { "Cannot take $count items." }
+        return takeLast(count)
+    }
+
+    /** The items after the first [count]. */
+    @TypewriterFormulaName("drop")
+    fun <T> List<T>.withoutFirst(count: Int): List<T> {
+        require(count >= 0) { "Cannot drop $count items." }
+        return drop(count)
+    }
+
     @TypewriterFormulaName("plus")
     fun <T> List<T>.joined(other: List<T>): List<T> = this + other
 

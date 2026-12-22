@@ -17,9 +17,9 @@ Base `70573c44c56`. Local events landed in #602–#607. The original #580 remain
 
 | Work | First usable slice | What still gates completion |
 | --- | --- | --- |
-| **7 · recommended next** | Use 6’s transaction clock to prove an overdue timer fires once after restart. Reschedule it and prove the old deadline cannot also fire. | No open prerequisite. Commit the timer transition and pending work together. Complete each handler’s write with its work token. |
+| **7 · building** | 7a, the number and list library. Then 7b time and 7d requirements, which can run side by side. | No open prerequisite. The [slice table](node-7.md#delivery-and-evidence) gives each slice its proof. |
 | 8 | Health and stored-input watches can start on 6. | [Clock reads](live-data.md#formula-changes) need 7. Prove a handler on another engine opens the source, receives the event via 9a, then releases demand when removed. |
-| 13 | Bind variables, assign instance keys and test link rebinding. | Test reactions on book variables with 7 and integrate the [configuration uses](configurations.md#publication-and-evaluation) from 12 before testing inherited values per instance. Thin copies belong here. |
+| 13 | Bind variables, assign instance keys and test link rebinding. | Test requirements and events on book variables with 7 and integrate the [configuration uses](configurations.md#publication-and-evaluation) from 12 before testing inherited values per instance. Thin copies belong here. |
 | 9a | Reconcile #582 with the merged sessions, rules and route generator on v1. | Retest panel emit and multiple holders, including [a lost first reply across restart](live-data.md#routing). |
 | 12 | Finish #629 against the merged resource reader. | Verify defaults, overrides and inspector edits after integrating #630. Draft status alone cannot unblock dependent stacks. |
 | Panel | Finish P. | 2 and 4p then have their server prerequisites. 9p also needs 9b. |
@@ -133,7 +133,7 @@ Thick arrows gate completion. Dotted arrows are demo needs. `G` is drawn only in
 | 3 | Paper runtime, sessions, `Engine` identity (#576) | 0, G | engine, realm | built (2026-11-21) |
 | 4 | Events, keyed sources, subscriptions, local verdicts and chains, one-book conditions, session events and plugin activation | 1, 3, G | engine, realm, codegen | built (#602–#607, split from #580) |
 | 6 | Typed stored places, lifetime and reset, portable transactions, engine outbox, tracked reads, maintained rules, shared test books and `engine.{engine}.changed` | 4, G | realm, engine, codegen | built (#630) |
-| 7 | Time and reactions: `Due`, `Schedule`, `now`, `random`, `BoundPath` identity | 6, G | realm, engine, contract | roughly designed |
+| 7 | Time, requirements and the standard library, in slices [7a to 7j](node-7.md#delivery-and-evidence) | 6, G | realm, engine, contract, extension | building |
 | 8 | Live mirrors, generic `Mirror<K, V>`, health, audiences, watched formulas, remote demand including sources with only remote handlers | 6, G; finish 7, 9a | engine, realm | roughly designed |
 | 9a | One inbox per engine, holder lookup, retries, merged replies and caller-bound client emits through `event_emit`. Reuse 6’s free route parameter | 3, 4, 6, G | engine, realm, contract | building (#582 still targets the old node 4 branch) |
 | 9b | Engine communication: engine authoring writes, history and undo, `ContentDelivery` (engines report their active publication, "applied on N of M", replacing node 4's test only probe in the playtest bridge), `ChosenTarget`, `OnlinePlayer`, `EditorAction.emit` on 9a's `event_emit` and the result for the panel, caller bound authoring writes through 9a's `realm_actor` scope, the `WatchValues` server | 6, 8, 9a, G | realm, engine, contract | roughly designed |
@@ -166,7 +166,7 @@ Each waits on `P`, and none blocks a non panel node.
 | 2 | Var editor: plain and formula toggle, formula text editor, `WatchFormula`, type picker, template editor | 1, P | roughly designed |
 | 4p | Creating event entries: one palette choice per allowed event ("On block break" creates `EventEntry<BlockBreak>`), or a type argument question during creation; until then a creator cannot author a trigger in the panel (node 4 PR, known issues; [events-and-handlers.md](events-and-handlers.md)) | 4, P | open |
 | 6p | Variable editor, `WatchGuards`, the refused row | 2, 6 | roughly designed |
-| 7p | Reaction and schedule editors | 2, 7 | roughly designed |
+| 7p | Requirement, deadline and schedule editors | 2, 7 | designed |
 | 9p | Target picker, emit buttons with results, "applied on N of M", disabled reasons, the `WatchValues` client | 9b, P, G | roughly designed |
 | 10p | Domain value picker, per type editors, the Capture button | 2, 9p, 10C, G | roughly designed |
 | 12p | Remaining editor work after #629, including formula editing via 2. Verify grouping, nullable controls and item summaries against the merged inspector before scheduling | 2, 12 | open |
