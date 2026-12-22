@@ -16,7 +16,6 @@ import com.typewritermc.types.ResourceId
 import com.typewritermc.types.toSkir
 import com.typewritermc.types.toValueAny
 import skirout.editor.v1.type_catalog.ValueLocation
-import java.util.logging.Level
 import java.util.logging.Logger
 
 /** The engine this graph runs on, which a book's condition reads as `engine`. */
@@ -25,41 +24,78 @@ internal data object ThisEngine : InputKey<EngineState, Engine> {
 }
 
 /**
- * Whether the condition of [book] holds for [protagonist] on this engine, read from the applied publication through the
- * same value read as entry values: a plain value as stored, a formula evaluated with `protagonist` and `engine`, and again
- * each second when it reads the clock. It fails closed: a book the publication does not hold, or a condition that fails
- * to evaluate, applies to nobody, so a broken book hides its content rather than showing it to everyone. A read with no
- * answer yet ([NotLoaded]) is no answer: the query fails as a recorded read and reruns once the input arrives.
+ * Whether the condition of [book] holds for [protagonist] on this engine. It fails closed: a book the publication does
+ * not hold, or a condition that fails to evaluate, applies to nobody, so a broken book hides its content rather than
+ * showing it to everyone. It runs again only when the answer of the condition changes, so a condition that keeps failing
+ * each second is logged once. A read with no answer yet ([NotLoaded]) is no answer: the query fails as a recorded read
+ * and reruns once the input arrives.
  */
 data class BookApplies(
     val book: ResourceIdentity<Book>,
     val protagonist: Protagonist,
 ) : Query<EngineState, Boolean> {
     context(reads: QueryReads<EngineState>)
-    override fun compute(): Boolean {
-        if (reads.read(PublishedRecord(book.resource.toSkir())) == null) return false
+    override fun compute(): Boolean =
+        when (val answer = reads.read(BookCondition(book, protagonist))) {
+            is BookConditionAnswer.Holds -> {
+                answer.holds
+            }
+
+            is BookConditionAnswer.Failed -> {
+                log.warning("The condition of the book ${book.resource.value} applies to nobody: ${answer.message}")
+                false
+            }
+        }
+
+    private companion object {
+        val log: Logger = Logger.getLogger(BookApplies::class.java.name)
+    }
+}
+
+private sealed interface BookConditionAnswer {
+    data class Holds(
+        val holds: Boolean,
+    ) : BookConditionAnswer
+
+    data class Failed(
+        val message: String?,
+    ) : BookConditionAnswer
+}
+
+/**
+ * What the condition of [book] gives for [protagonist], read from the applied publication through the same value read as
+ * entry values: a plain value as stored, a formula evaluated with `protagonist` and `engine`, and again each second when
+ * it reads the clock.
+ */
+private data class BookCondition(
+    val book: ResourceIdentity<Book>,
+    val protagonist: Protagonist,
+) : Query<EngineState, BookConditionAnswer> {
+    context(reads: QueryReads<EngineState>)
+    override fun compute(): BookConditionAnswer {
+        if (reads.read(PublishedRecord(book.resource.toSkir())) == null) return BookConditionAnswer.Holds(false)
         val engine = reads.read(ThisEngine)
         val at = ValueLocation.of(book.resource.toSkir()).append(BookFields.condition.path)
         return try {
-            valueAt(at, reads, "the book ${book.resource.value}", time = { reads.read(EngineTime) }) { parameter, environment ->
-                val value =
-                    when (parameter.name) {
-                        PROTAGONIST -> protagonist
-                        ENGINE -> engine
-                        else -> throw FormulaReadException("A book's condition reads ${parameter.name}, which a book does not have.")
-                    }
-                bindingOf(parameter.type).toValueAny(value, environment)
-            } as Boolean? ?: true
+            val holds =
+                valueAt(at, reads, "the book ${book.resource.value}", time = { reads.read(EngineTime) }) { parameter, environment ->
+                    val value =
+                        when (parameter.name) {
+                            PROTAGONIST -> protagonist
+                            ENGINE -> engine
+                            else -> throw FormulaReadException("A book's condition reads ${parameter.name}, which a book does not have.")
+                        }
+                    bindingOf(parameter.type).toValueAny(value, environment)
+                } as Boolean? ?: true
+            BookConditionAnswer.Holds(holds)
         } catch (failure: FormulaReadException) {
-            log.log(Level.WARNING, "The condition of the book ${book.resource.value} applies to nobody: ${failure.message}", failure)
-            false
+            BookConditionAnswer.Failed(failure.message)
         }
     }
 
     private companion object {
         const val PROTAGONIST = "protagonist"
         const val ENGINE = "engine"
-        val log: Logger = Logger.getLogger(BookApplies::class.java.name)
     }
 }
 

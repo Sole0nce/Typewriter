@@ -843,7 +843,7 @@ Values during evaluation have one form per type, code or content: catalog scalar
 
 A formula has a time only where it runs:
 
-- **While it is written**, the realm has no time to give, so a formula that reads the clock gets no answer and no finding.
+- **While it is written**, the realm has no time to give, so a formula that reads the clock gets no answer and no finding. The one exception is values that read each other: they do so at any moment, so they are found.
 - **An entry's field** takes the engine's time once per read. Everything that read evaluates sees the same one.
 - **A book's condition** is kept, so it reads the time in whole seconds. The engine brings that up to date each second, only while a condition reads it.
 - **A `Changes` field** is predicted at the time its write was admitted, however often it is predicted again.
