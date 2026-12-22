@@ -383,6 +383,7 @@ internal class StoredRuleRuntime private constructor(
                                     clock,
                                     published,
                                 ),
+                                VariableEvents(codec, retained, clock, published),
                             )
                         },
                     declarations,

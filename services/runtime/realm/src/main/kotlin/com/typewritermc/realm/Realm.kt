@@ -175,7 +175,7 @@ internal class Realm(
             publisher.start(scope, viewStore.changes)
             val preparation =
                 PreparationCoordinator(
-                    catalog = catalogs::captureCurrent,
+                    capture = viewStore::capture,
                     evaluator = preparationEvaluator,
                 )
             val activeRegistrarScope = RealmRuntimeScope(scope, facts)

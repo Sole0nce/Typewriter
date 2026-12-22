@@ -21,9 +21,4 @@ object EventEntryAuthoring : Authoring {
             condition { initialize { true } }
             cancel { initialize { false } }
         }
-
-    val variableEvent =
-        VariableEventEntryDefinition.rules {
-            condition { initialize { true } }
-        }
 }

@@ -141,7 +141,7 @@ class EventRuntime(
 
     /** Each source's keys, observed so the keys it reads stay demanded. */
     private val keys =
-        (parts.sources + stored?.sources(scope, parts.storedShapes).orEmpty()).map { source ->
+        (parts.sources + stored?.sources(scope, parts.storedShapes) { content.entry(it)?.entry }.orEmpty()).map { source ->
             ServedKeys(source, parts.handlers.filter { it.serves(source) }, shapes[source.event], bindings)
         }
     private val observers = keys.map(graph::observe) + graph.observe(HeldBookConditions)
