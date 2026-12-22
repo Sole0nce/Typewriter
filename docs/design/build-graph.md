@@ -22,6 +22,7 @@ Base `70573c44c56`. Local events landed in #602–#607. The original #580 remain
 | 13 | Bind variables, assign instance keys and test link rebinding. | Test reactions on book variables with 7 and integrate the [configuration uses](configurations.md#publication-and-evaluation) from 12 before testing inherited values per instance. Thin copies belong here. |
 | 9a | Reconcile #582 with the merged sessions, rules and route generator on v1. | Retest panel emit and multiple holders, including [a lost first reply across restart](live-data.md#routing). |
 | 12 | Finish #629 against the merged resource reader. | Verify defaults, overrides and inspector edits after integrating #630. Draft status alone cannot unblock dependent stacks. |
+| Collections | Nothing before 12 merges. It is one agreed change, not slices ([collections.md](collections.md)). | 12, whose inspector rows and working reads it reuses. |
 | Panel | Finish P. | 2 and 4p then have their server prerequisites. 9p also needs 9b. |
 
 ## Graph
@@ -60,6 +61,9 @@ graph LR
   L10A --> L10B[10B items]
   L7 --> L10C[10C known ids, capture]
   L9b --> L10C
+  L6 --> C[C collections]
+  L12 --> C
+  C --> L10C
   L10A --> L10C
   L1b --> L11[11 groups]
   L9a --> L11
@@ -139,9 +143,10 @@ Thick arrows gate completion. Dotted arrows are demo needs. `G` is drawn only in
 | 9b | Engine communication: engine authoring writes, history and undo, `ContentDelivery` (engines report their active publication, "applied on N of M", replacing node 4's test only probe in the playtest bridge), `ChosenTarget`, `OnlinePlayer`, `EditorAction.emit` on 9a's `event_emit` and the result for the panel, caller bound authoring writes through 9a's `realm_actor` scope, the `WatchValues` server | 6, 8, 9a, G | realm, engine, contract | roughly designed |
 | 10A | Space, text, and ids: the `Location` family, `PlayerPosition` on 8’s mirror, `RichText`, domain types and formula lookup, Paper events with their fields, formula reads of upstream chain records by name (`on_block_break.location`), the layer 10 actions | 1, 6, 8, G | engine, realm, codegen | roughly designed |
 | 10B | Items and generation: both generators, the shape lock, item components, `CustomData`, version layers | 10A, G | codegen, engine | roughly designed |
-| 10C | Known ids and capture: `KnownIds` reports, search, the domain check using 6’s tracked reads, capture | 7, 9b, 10A, G | realm, engine | roughly designed |
+| 10C | Known ids and capture: `KnownIds` reports, their collection, the domain check using 6’s tracked reads, capture | 7, 9b, 10A, C, G | realm, engine | roughly designed |
 | 11 | Groups, variables keyed by a group, `ContinueFor*`, the `GroupTrigger` action (from 4) | 1b, 6, 8, 9a, G; demo 10A (world group) | engine, realm, codegen | roughly designed |
 | 12 | Catalog defaults, sparse patches, named uses, ordered sets, lazy `inherited`, managed overrides, configuration workspace and contributed inspectors | 1, 4, G; finish 6 | realm, engine, contract, codegen, panel | building (draft #629, integrate #630) |
+| C | [Collections](collections.md): one keyed source for search, pickers, lists and computed rows. Replaces the three search paths and moves filtering to the realm | 6, 12 | realm, contract, codegen, panel | designed, waits for 12 |
 | 13 | Book variables, `book` scope, thin instance copies, link rebinding and imports. Check inherited settings per instance | 1b, 4, 6, G; finish 7, 12 | realm, engine, codegen | roughly designed |
 | 14 | Packets: `PaperWire`, wire sources and verdicts, version layers against Paper internals | 3, 4, 10A, G | engine, codegen | roughly designed |
 | 14b | Base of per viewer entities: `FakeEntity` with spawn, move, remove, `lookThrough` | 14, G | engine | roughly designed |
