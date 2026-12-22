@@ -15,13 +15,15 @@ import kotlin.time.Instant
  * first, named `this`; its parameters are what a call passes. Each type parameter is owned by a synthetic id,
  * `qualified("formula", "<provider>.<function>")`, so it cannot collide with a catalog definition's parameters.
  * [invoke] takes the evaluation values of the context slots, then of the parameters, and returns an evaluation value;
- * a parameter in [defaulted] may be [NotProvided], and the Kotlin default applies.
+ * a parameter in [defaulted] may be [NotProvided], and the Kotlin default applies. One that [readsTime] can answer
+ * otherwise at another moment.
  */
 class FormulaFunction(
     val name: String,
     val typeParameters: List<TypeParameter>,
     val signature: FunctionTypeTemplate,
     val defaulted: Set<String>,
+    val readsTime: Boolean = false,
     val invoke: FormulaCall.(arguments: List<Any?>) -> Any?,
 ) {
     override fun toString(): String = "FormulaFunction($name)"
