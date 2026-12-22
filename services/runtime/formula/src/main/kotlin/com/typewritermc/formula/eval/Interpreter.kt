@@ -54,6 +54,7 @@ import skirout.editor.v1.type_catalog.TypeUse
 import skirout.editor.v1.type_catalog.ValueLocation
 import java.util.IdentityHashMap
 import java.util.concurrent.CancellationException
+import kotlin.random.Random
 import kotlin.time.Instant
 
 /**
@@ -519,6 +520,8 @@ private class Interpreter(
         override fun display(value: Any?): String = environment.display(value)
 
         override val now: Instant get() = environment.now
+
+        override val random: Random get() = environment.random
 
         override val remainingSteps: Int get() = limits.maxSteps - steps
 

@@ -31,6 +31,7 @@ internal object TypewriterApi {
     val Formula = ClassName(FORMULA, "Formula")
     val FormulaCall = ClassName(FORMULA, "FormulaCall")
     val FormulaFunction = ClassName(FORMULA, "FormulaFunction")
+    val EvaluationInput = ClassName(FORMULA, "EvaluationInput")
     val GeneratedFormulaProvider = ClassName(FORMULA, "GeneratedFormulaProvider")
     val GeneratedDynamicProvider = ClassName(FORMULA, "GeneratedDynamicProvider")
     val Dynamics = ClassName(FORMULA, "Dynamics")

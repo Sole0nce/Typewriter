@@ -1,5 +1,6 @@
 package fixture
 
+import com.typewritermc.formula.EvaluationRandom
 import com.typewritermc.formula.EvaluationTime
 import com.typewritermc.formula.TypewriterFormulaName
 import com.typewritermc.formula.TypewriterFormulaProvider
@@ -32,6 +33,8 @@ object Bad {
     fun spread(vararg values: Int): Int = 0 // error: A formula provider function cannot take a vararg.
 
     fun late(@EvaluationTime at: Long): Long = at // error: An @EvaluationTime parameter must be a kotlin.time.Instant.
+
+    fun loaded(@EvaluationRandom dice: Int): Int = dice // error: An @EvaluationRandom parameter must be a kotlin.random.Random.
 }
 
 @TypewriterFormulaProvider

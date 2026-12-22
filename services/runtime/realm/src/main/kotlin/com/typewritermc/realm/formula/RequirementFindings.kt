@@ -4,6 +4,7 @@ import com.typewritermc.authoring.Availability
 import com.typewritermc.authoring.field
 import com.typewritermc.authoring.item
 import com.typewritermc.authoring.of
+import com.typewritermc.formula.FormulaFunction
 import com.typewritermc.formula.check.CheckedExpression
 import com.typewritermc.formula.check.FieldRead
 import com.typewritermc.formula.check.FunctionCall
@@ -98,13 +99,18 @@ private class LiveReads(
 
     fun collect(expression: CheckedExpression) {
         when (expression) {
-            is FunctionCall -> if (expression.function.readsTime) found += CLOCK
-            is FunctionReference -> if (expression.function.readsTime) found += CLOCK
+            is FunctionCall -> function(expression.function)
+            is FunctionReference -> function(expression.function)
             is ResourceRead -> exported(expression.id.toSkir())
             is FieldRead -> field(expression)
             else -> Unit
         }
         expression.parts.forEach(::collect)
+    }
+
+    private fun function(function: FormulaFunction) {
+        if (function.readsTime) found += CLOCK
+        if (function.rolls) found += ROLL
     }
 
     /** What naming [resource] reads: its export. One that exports nothing gives a reference, which reads nothing. */
@@ -166,5 +172,6 @@ private fun ValuePath.isBelow(prefix: ValuePath): Boolean =
     segments.size >= prefix.segments.size && segments.subList(0, prefix.segments.size) == prefix.segments
 
 private const val CLOCK = "the clock"
+private const val ROLL = "a random roll"
 private const val REQUIREMENT_READS = "requirement_reads_more"
 private const val DEFAULT_REFUSED = "default_refused"

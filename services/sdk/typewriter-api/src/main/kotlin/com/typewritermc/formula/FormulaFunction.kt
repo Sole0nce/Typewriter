@@ -6,6 +6,7 @@ import skirout.editor.v1.type_catalog.TypeParameter
 import skirout.editor.v1.type_catalog.TypeTemplate
 import skirout.editor.v1.type_catalog.ValueLocation
 import skirout.kernel.v1.resource_id.ResourceId
+import kotlin.random.Random
 import kotlin.time.Instant
 
 /**
@@ -15,19 +16,26 @@ import kotlin.time.Instant
  * first, named `this`; its parameters are what a call passes. Each type parameter is owned by a synthetic id,
  * `qualified("formula", "<provider>.<function>")`, so it cannot collide with a catalog definition's parameters.
  * [invoke] takes the evaluation values of the context slots, then of the parameters, and returns an evaluation value;
- * a parameter in [defaulted] may be [NotProvided], and the Kotlin default applies. One that [readsTime] can answer
- * otherwise at another moment.
+ * a parameter in [defaulted] may be [NotProvided], and the Kotlin default applies. What it takes
+ * from the evaluation itself is in [inputs], so it can answer otherwise at another moment or on another roll.
  */
 class FormulaFunction(
     val name: String,
     val typeParameters: List<TypeParameter>,
     val signature: FunctionTypeTemplate,
     val defaulted: Set<String>,
-    val readsTime: Boolean = false,
+    val inputs: Set<EvaluationInput> = emptySet(),
     val invoke: FormulaCall.(arguments: List<Any?>) -> Any?,
 ) {
+    val readsTime: Boolean get() = EvaluationInput.Time in inputs
+
+    val rolls: Boolean get() = EvaluationInput.Random in inputs
+
     override fun toString(): String = "FormulaFunction($name)"
 }
+
+/** What a function takes from the evaluation calling it, beside its arguments. */
+enum class EvaluationInput { Time, Random }
 
 /** Passed for a parameter a call left out, so the generated call uses the Kotlin default. */
 data object NotProvided
@@ -59,6 +67,9 @@ interface FormulaCall : EvaluationValues {
 
     /** The time of the evaluation making this call, in whole milliseconds. Fails with [FormulaFailure.NoTime] where there is none. */
     val now: Instant
+
+    /** The random stream of the evaluation making this call. */
+    val random: Random
 
     /** How many steps the evaluation making this call has left; a call outside an evaluation has no bound. */
     val remainingSteps: Int get() = Int.MAX_VALUE
