@@ -4,6 +4,7 @@ import com.typewritermc.elements.Entry
 import com.typewritermc.engine.live.ComputedLive
 import com.typewritermc.engine.live.EngineLiveReads
 import com.typewritermc.engine.live.EventAbout
+import com.typewritermc.engine.live.LiveDerive
 import com.typewritermc.engine.live.LiveEvents
 import com.typewritermc.engine.live.LiveProducers
 import com.typewritermc.engine.live.LiveSample
@@ -32,6 +33,7 @@ import com.typewritermc.events.EventShape
 import com.typewritermc.events.HandlerPlan
 import com.typewritermc.events.HasChat
 import com.typewritermc.events.LiveWriter
+import com.typewritermc.events.MaintainedRule
 import com.typewritermc.events.Origin
 import com.typewritermc.events.Outcome
 import com.typewritermc.events.Param
@@ -89,11 +91,12 @@ class EventParts(
     val values: ValueParts = ValueParts(),
 )
 
-/** The stored and live types an engine knows, and the live ones it works out itself. */
+/** The stored and live types an engine knows, the live ones it works out itself, and the rules that derive one from others. */
 class ValueParts(
     val stored: List<StoredShape<*>> = emptyList(),
     val live: List<LiveShape<*>> = emptyList(),
     val computed: List<ComputedLive<*>> = emptyList(),
+    val derived: List<MaintainedRule<*, *>> = emptyList(),
 )
 
 /**
@@ -149,7 +152,8 @@ class EventRuntime(
 
     /** Every source this engine has, for handlers and live writers alike. */
     private val sources = parts.sources + stored?.sources(scope, parts.values.stored).orEmpty()
-    private val producers = LiveProducers(liveProducers(), parts.values.computed)
+    private val producers =
+        LiveProducers(liveProducers(), parts.values.computed, parts.values.derived.map { LiveDerive(it, parts.values.live) })
 
     /**
      * The engine graph this runtime reads entries, values, presence and its sources' keys from. It starts with no
