@@ -117,7 +117,7 @@ private fun engineCoreModule(
         )
     } onClose { it?.close() } bind Holding::class
     single(createdAtStart = true) {
-        EngineDelivery(get(), get(), codec, context.host.messaging, context.identity.realmId, scope)
+        EngineDelivery(get(), get(), codec, context.host.messaging, context.identity.realmId, scope, context.host.work, getAll())
     }
     single(createdAtStart = true) { EngineStoredData(context, get(), codec) }
     // Chains park until the engine kind's tick ends; an engine kind without ticks brings no TickEnds and starts them at once.
