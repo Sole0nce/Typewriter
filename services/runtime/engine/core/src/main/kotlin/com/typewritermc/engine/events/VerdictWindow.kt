@@ -42,8 +42,15 @@ internal class VerdictWindow(
             timeout: Timeout,
             rule: suspend () -> Verdict,
         ): Verdict =
+            within(rule) ?: when (timeout) {
+                Timeout.Pass -> pass()
+                Timeout.Deny -> deny()
+            }
+
+        /** What [work] gives, or null when it was suspended for longer than the tick allows. */
+        fun <T : Any> within(work: suspend () -> T): T? =
             runBlocking {
-                val decision = async(start = CoroutineStart.UNDISPATCHED) { rule() }
+                val decision = async(start = CoroutineStart.UNDISPATCHED) { work() }
                 if (decision.isCompleted) return@runBlocking decision.await()
 
                 val start = clock.markNow()
@@ -61,11 +68,7 @@ internal class VerdictWindow(
                         decision.cancel()
                         shared?.addAndGet((reserved - start.elapsedNow()).coerceAtLeast(Duration.ZERO).inWholeNanoseconds)
                     }
-                if (answer != null && start.elapsedNow() <= available) return@runBlocking answer
-                when (timeout) {
-                    Timeout.Pass -> pass()
-                    Timeout.Deny -> deny()
-                }
+                answer.takeIf { start.elapsedNow() <= available }
             }
     }
 
